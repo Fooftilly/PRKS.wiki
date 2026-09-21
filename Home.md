@@ -20,8 +20,10 @@ The wiki is the orientation layer for users and contributors. It explains how th
 - [Domain Model](https://github.com/Fooftilly/PRKS/wiki/Domain-Model) — the main entities and relationships.
 - [Testing](https://github.com/Fooftilly/PRKS/wiki/Testing) — unit/API/structural tests, browser E2E, and UX tours.
 - [Development Workflow](https://github.com/Fooftilly/PRKS/wiki/Development-Workflow) — where changes belong and how to keep guidance current.
+- [Developer Reference](https://github.com/Fooftilly/PRKS/wiki/Developer-Reference) — detailed contributor commands, tooling, and repository layout.
 - [Dependencies and Vendoring](https://github.com/Fooftilly/PRKS/wiki/Dependencies-and-Vendoring) — dependency policy and the dependency gate.
 - [Security and Operations](https://github.com/Fooftilly/PRKS/wiki/Security-and-Operations) — binding, authentication boundary, logging, and security-sensitive behavior.
+- [Configuration and Operations](https://github.com/Fooftilly/PRKS/wiki/Configuration-and-Operations) — environment variables, migrations, logging, and diagnostics.
 - [Troubleshooting](https://github.com/Fooftilly/PRKS/wiki/Troubleshooting) — common startup, data, PDF, offline, and test problems.
 - [Glossary](https://github.com/Fooftilly/PRKS/wiki/Glossary) — PRKS-specific terms.
 

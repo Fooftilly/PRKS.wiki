@@ -7,6 +7,7 @@
 - [PDFs and Annotations](https://github.com/Fooftilly/PRKS/wiki/PDFs-and-Annotations)
 - [Offline and Sync](https://github.com/Fooftilly/PRKS/wiki/Offline-and-Sync)
 - [Storage, Backup, and Restore](https://github.com/Fooftilly/PRKS/wiki/Storage-Backup-and-Restore)
+- [Configuration and Operations](https://github.com/Fooftilly/PRKS/wiki/Configuration-and-Operations)
 - [Research Network](https://github.com/Fooftilly/PRKS/wiki/Research-Network)
 
 **Developer documentation**
@@ -15,6 +16,7 @@
 - [Domain Model](https://github.com/Fooftilly/PRKS/wiki/Domain-Model)
 - [Testing](https://github.com/Fooftilly/PRKS/wiki/Testing)
 - [Development Workflow](https://github.com/Fooftilly/PRKS/wiki/Development-Workflow)
+- [Developer Reference](https://github.com/Fooftilly/PRKS/wiki/Developer-Reference)
 - [Dependencies and Vendoring](https://github.com/Fooftilly/PRKS/wiki/Dependencies-and-Vendoring)
 - [Security and Operations](https://github.com/Fooftilly/PRKS/wiki/Security-and-Operations)
 - [Troubleshooting](https://github.com/Fooftilly/PRKS/wiki/Troubleshooting)
