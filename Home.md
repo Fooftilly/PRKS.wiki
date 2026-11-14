@@ -1,6 +1,6 @@
 # PRKS Wiki
 
-PRKS (Personal Research Knowledge System) is a local research library for organizing PDFs, notes, video references, bibliographic metadata, people, folders, tags, playlists, and structured research concepts. It runs as a self-hosted web application with a Python/SQLite backend and a browser frontend. The shipped shell is still the legacy JavaScript UI; new UI work starts in the Vue 3 source described in [Architecture](https://github.com/Fooftilly/PRKS/wiki/Architecture).
+PRKS (Personal Research Knowledge System) is a local research library for organizing PDFs, notes, video references, bibliographic metadata, people, folders, tags, playlists, and structured research concepts. It runs as a self-hosted web application with a Python/PostgreSQL backend and a browser frontend. The shipped shell is still the legacy JavaScript UI; new UI work starts in the Vue 3 source described in [Architecture](https://github.com/Fooftilly/PRKS/wiki/Architecture).
 
 The wiki is the orientation layer for users and contributors. It explains how the major parts fit together without replacing the repository's detailed implementation documents.
 
@@ -22,6 +22,7 @@ These screenshots are generated from the repository's synthetic/public-domain de
 - [Offline and Sync](https://github.com/Fooftilly/PRKS/wiki/Offline-and-Sync) — local-first behavior, durable operations, and reconciliation.
 - [Storage, Backup, and Restore](https://github.com/Fooftilly/PRKS/wiki/Storage-Backup-and-Restore) — canonical data, derived data, backups, and recovery.
 - [Research Network](https://github.com/Fooftilly/PRKS/wiki/Research-Network) — Concepts, Positions, Arguments/Stances, and graph views.
+- [Accessibility Statement](https://github.com/Fooftilly/PRKS/blob/master/ACCESSIBILITY.md) — accessibility goals, what is tested, known barriers, and how to report one.
 
 ## For contributors
 
