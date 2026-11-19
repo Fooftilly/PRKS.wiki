@@ -69,6 +69,35 @@ The existing Unit / API / contract Test Gate also runs `tests.test_hypothesis_pg
 
 Run `python -m unittest tests.test_hypothesis_pg_error_mapping -v` with the existing runtime and unit/test dependency pins. These are **pure mapper tests**, not evidence that PostgreSQL, session authorization, or HTTP translation passed: `tests/pg/test_db_errors.py` remains the real disposable-PostgreSQL integration authority. No extra runner or package is installed.
 
+## Adversarial PDF corpus (#1287)
+
+`tests/pdf_corpus.py` generates a small synthetic corpus at test time. It is built from PyMuPDF and hand-written PDF syntax, with fixed metadata so each build of an unencrypted case gives the same bytes (AES-256 draws a random key, so the encrypted case differs), and no third-party document is committed. The cases are:
+
+- a valid control file;
+- a truncated file;
+- a damaged xref table;
+- an AES-256 password file;
+- zero pages;
+- 400 tiny pages;
+- rotated pages;
+- a page with no text;
+- a font whose ToUnicode map sends codes to control, private-use and non-BMP characters;
+- three annotations sharing one `/NM`;
+- a `%PDF-` header followed by garbage;
+- PNG bytes under a `.pdf` name.
+
+`tests/pg/test_adversarial_pdf_corpus.py` sends each case through the real HTTP routes. The stages are upload into the Processing queue, import, the `text.extract` job, any-mode search, the thumbnail, the reader's byte stream, markup adoption for the shared-id case, and `ingest.store_pdf` linearization. Each stage has one asserted outcome per case, in `EXPECTED`:
+
+- An upload is kept, or refused with `PROCESSING_NOT_A_PDF` and leaves no item.
+- An import always creates exactly one Work and one Asset. Import does not parse the PDF.
+- Extraction ends `indexed`, `empty` or `failed`, and its job succeeds.
+- The thumbnail is an image or the documented 404.
+- The reader gets the stored bytes back unchanged.
+- A shared annotation id is adopted once.
+- Linearization is checked with `PRKS_PDF_LINEARIZE` pinned both ways. Switched off, it reports `disabled` and keeps the source, even with qpdf installed. Switched on, it writes a copy, keeps the source on a qpdf refusal, or reports `missing-qpdf` when qpdf is absent.
+
+Extraction and linearization each run on a watchdog thread, so a case that hangs fails after 10 seconds instead of blocking the suite (neither operation has a timeout of its own in PRKS). Where Linux `/proc/self/clear_refs` is available, the peak resident size is reset before the run and its growth is bounded (elsewhere that check is skipped), and the server must still list every imported Work at the end. The whole module runs in about 4 seconds. A changed outcome is a behavior change: update `EXPECTED` only when it is intended, and file any crash, hang or partial import as its own bug.
+
 ## HTTP authorization matrix (#1286)
 
 `tests/pg/test_http_authorization_matrix.py` sends one real request per `backend/api` route family (and per route that streams a managed file) over HTTP as seven callers: owner, editor, reader, a revoked member, a signed-out browser, the owner of another Library, and no session. Each row says whether it needs read, edit or Library administration; a caller without the right gets 403 `forbidden` (a member) or 401 `not_authenticated` (everyone else), the refusal names neither the Library nor the seeded entities, and every Library content table is unchanged afterwards. Every caller with the right must get a success, so each row is a real route with a valid request, except three documented route-level refusals that still come after admission: the backup download's 404 without a ready token, the stage route's 415 for a body that is not an archive, and the sync route's 400 for an empty envelope. Where a 2xx alone would not show the route did its work, the row also checks the result: the Research Notes row must save the note it sent, and the Processing import row imports a ready item uploaded just before each request and must report it imported. A `backend/api` module without a row fails `test_every_api_module_has_a_row`, so a new family joins the matrix. Run it with `scripts/test-postgres tests.pg.test_http_authorization_matrix`.
@@ -219,6 +248,29 @@ The five synthetic states are Folder library, Work detail with mounted notes/PDF
 
 The committed JSON stores a small 48×30 RGB sampling fingerprint per scene (zlib/base64, not a full screenshot). The pilot tolerates mild font-antialias variations and is aimed at meaningful visual shifts, not single-pixel precision; the pure unit test deliberately inverts a controlled synthetic image and proves comparison fails. Incomplete scenario readiness, missing baselines in check mode and malformed metadata fail closed. When capture fails, a bounded `prks-visual-failure.json` contains only a fixed stage label, exception **type** and completed scene names (never the raw Playwright exception, URL, selector, document text or Work id); the advisory job summary identifies the interrupted stage. For completed comparisons, each scene reports the exact triggering class: dimensions, mean color change, changed-pixel fraction, both thresholds, or within tolerance. To replay locally from the PRKS checkout root with the same pinned E2E dependencies and Chromium, run `repo="$(pwd)"; temp="$(mktemp -d)"; (cd "$temp" && python "$repo/scripts/ci/visual_regression.py" --mode check)`; check CI environment/commit parity before treating a difference as a regression. Reusing a temporary directory is safe: each capture removes only its prior candidate/results/failure JSON and five known synthetic scene PNGs before starting, so a stale success cannot hide a new failure. The runner does not retry captures or accept new baselines automatically. PNGs/artifacts are fixture-only, retained seven days, not committed and never sent to Argos. Avoid GitHub log dumps containing real file names/URLs; user library content must never be captured. Evaluate Argos adoption separately under #857 after measuring actionable findings, flake rate, runner-minutes and privacy safeguards.
 
+
+## OWASP ZAP — passive security pilot (#860)
+
+The manual [ZAP workflow](https://github.com/Fooftilly/PRKS/blob/master/.github/workflows/zap-passive-pilot.yml) looks for runtime HTTP weaknesses that source scanners miss, such as missing security headers, cookie flags and information leaks. It is **passive only**. `scripts/ci/zap_passive_pilot.py` starts a disposable `AppServer --testing` on loopback in session-auth mode (its own database on the `PRKS_TEST_DATABASE_URL` server, an owner and one editor, the UX-tour synthetic library). It also starts a ZAP 2.17.0 container, pinned by digest, in daemon mode with `-silent` and the API bound to loopback, and switches ZAP to **safe mode**, so ZAP can neither spider nor attack. The pilot itself sends a fixed allowlist of requests through ZAP's proxy: anonymous, signed in as the owner, and signed in as the editor. The only non-GET route is `POST /api/login`, sent three times: one failed anonymous login, then the owner's and the editor's logins. ZAP's passive rules only watch that traffic. The official `zap-baseline.py` and `zap-api-scan.py` recipes are not used, because they spider or scan actively by default.
+
+A run fails (exit 1, listed under `problems`) when:
+
+- a request gets a different answer than the allowlist expects, for example the editor's `GET /api/backups/download` must be 403;
+- ZAP's history of completed exchanges (those with a response) is not exactly the pilot's own requests;
+- any Library content table changed.
+
+Alerts are advisory and do not fail the run. The summary holds the ZAP and PRKS versions, the image digest, each request's route template and answer, and per passive rule its id, name, risk, confidence, count and route templates. It holds no dynamic or private URL values, evidence, cookies or bodies; the fixed synthetic search query (`/api/search?q=Graph`) stays in its route. Triage verified findings into focused issues, or into private reporting under `SECURITY.md` when sensitive, before any check blocks. The existing HTTP auth and Origin/CSRF suites stay authoritative.
+
+Locally, with Docker and a disposable PostgreSQL 18 server that stays up while the pilot runs (the pilot refuses an inherited `PRKS_AUTH`, `PRKS_DATABASE_URL` or `PRKS_PUBLIC_ORIGIN`, so the command clears them):
+
+```bash
+docker pull "$(python -c 'from scripts.ci.zap_passive_pilot import ZAP_IMAGE; print(ZAP_IMAGE)')"
+env -u PRKS_AUTH -u PRKS_DATABASE_URL -u PRKS_PUBLIC_ORIGIN \
+  PRKS_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55432/postgres PRKS_TESTING=1 \
+  python scripts/ci/zap_passive_pilot.py --out zap-summary.json
+```
+
+The image is about 3.7 GB unpacked. Active scans stay out of scope: they need explicit manual authorization, a target allowlist, operation exclusions, time limits and a disposable reset.
 
 ## Schemathesis — bounded read-only API contract pilot (#855)
 
